@@ -14,7 +14,15 @@ WORKDIR /app
 ENV TZ=Asia/Shanghai
 RUN ln -snf /usr/share/zoneinfo/$TZ /etc/localtime && echo $TZ > /etc/timezone
 
-# 安装系统依赖
+# 配置 Debian 使用国内镜像源（阿里云）
+RUN sed -i 's@http://deb.debian.org@http://mirrors.aliyun.com@g' /etc/apt/sources.list.d/debian.sources || \
+    sed -i 's@http://deb.debian.org@http://mirrors.aliyun.com@g' /etc/apt/sources.list
+
+# 配置 pip 使用国内镜像源（阿里云）
+RUN pip config set global.index-url https://mirrors.aliyun.com/pypi/simple/ && \
+    pip config set install.trusted-host mirrors.aliyun.com
+
+# 安装系统依赖（使用国内镜像源加速）
 RUN apt-get update && apt-get install -y --no-install-recommends \
     gcc \
     curl \
@@ -23,8 +31,11 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 # 复制依赖文件
 COPY requirements.txt .
 
-# 安装 Python 依赖
-RUN pip install --no-cache-dir -r requirements.txt
+# 安装 Python 依赖（使用国内镜像源加速）
+# RUN pip install --no-cache-dir -r requirements.txt
+# RUN pip install --no-cache-dir -r requirements.txt -i https://pypi.tuna.tsinghua.edu.cn/simple
+RUN pip install --no-cache-dir -r requirements.txt -i https://mirrors.aliyun.com/pypi/simple/
+
 
 # 复制应用代码
 COPY *.py ./
